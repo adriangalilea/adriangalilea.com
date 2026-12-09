@@ -9,6 +9,7 @@ import { SitePageSensor } from "@/components/page-sensor";
 import { ThemeProvider } from "@/components/theme-provider";
 import { FocusSource } from "@/components/ui/focus-source";
 import { NextImageLoaderProvider } from "@/components/ui/image";
+import { LightboxPortraits } from "@/components/ui/lightbox-portraits";
 import { Link } from "@/components/ui/link";
 import { SITE_URL, socials } from "@/data/site";
 import { getAllFolders } from "@/lib/content";
@@ -100,9 +101,13 @@ export default function RootLayout({
             </GlassSurface>
           </HideOnScroll>
           {/* Every picture is resized by Next's optimizer (ui's Image takes its
-              loader from here; without one it loads the file whole). */}
+              loader from here; without one it loads the file whole). Every face
+              (ui's avatar-portrait) opens its portrait alone in the lightbox;
+              without the opener a face is a link to the image. */}
           <div className="flex-1 pt-4 sm:pt-6">
-            <NextImageLoaderProvider>{children}</NextImageLoaderProvider>
+            <NextImageLoaderProvider>
+              <LightboxPortraits>{children}</LightboxPortraits>
+            </NextImageLoaderProvider>
           </div>
           <GlassSurface as="footer" layer="l0" distortion>
             <div className="mx-auto flex h-12 max-w-7xl items-center justify-center gap-3 px-6">

@@ -54,9 +54,10 @@ uses Sharp before the Next build; it does not rerun Vision or portrait annotatio
 
 The author's face in an attribution is `components/ui/avatar.tsx` (`@ag/avatar`),
 positioned on the sidecar's `focus` and ringed in the tone; with the sidecar's `size` it
-opens the portrait ALONE, captioned with the name (`LightboxSolo` inside the item: its
-own provider, so a feed of faces is never one reel). Nothing is mounted in the layout
-for it. **Every picture on the site opens through `@ag/lightbox`, alone**: article
+opens the portrait ALONE, captioned with the name (`LightboxSolo` per face: its own
+provider, so a feed of faces is never one reel). The opener comes from the page:
+`LightboxPortraits` (`@ag/lightbox`) wraps the content in `app/layout.tsx`; without it a
+face is a link to the image. **Every picture on the site opens through `@ag/lightbox`, alone**: article
 figures and page covers via `Zoomable`, the corner button on a feed card via
 `ExpandButton`, both in `components/media-lightbox.tsx` (a client module, because the
 trigger's `render` element must be made on the client side). The lightbox needs a
@@ -275,7 +276,7 @@ frameless, frozen, via `postScript` from `lib/telegram-chat-post.ts`), a post on
 `@ag/tweet`. `components/embeds.tsx` only reads the facts and places them. Keys and
 paths live in `lib/embeds.ts`.
 
-**`@ag/telegram-chat`, `@ag/tweet` and `@ag/github` are paid items (`@ag/chat` is free),
+**`@ag/telegram-chat`, `@ag/tweet`, `@ag/github`, `@ag/lightbox` and `@ag/player` are paid items (`@ag/chat` is free),
 and this repo is public, so their files are committed sealed** (`scripts/sealed.mts`, ui's `@ag/sealed`): each file
 opening with an @ag paid or studio line is ignored by git and committed encrypted beside
 itself (`<file>.sealed`). `pnpm build` opens them with `SEALED_KEY` (Vercel; 1Password
