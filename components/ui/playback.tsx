@@ -33,6 +33,35 @@ import {
 
 const TimebaseContext = React.createContext<Timebase | null>(null);
 
+/** WHAT A PLAYER SAYS IT JUST CHANGED ("2×", "volume 40%", "1.2×", a time): one
+ *  channel per timebase. Every way in (a pinch on the picture, a swipe, a wheel on
+ *  the foot) only says; one part draws it (ui/player's PlayerFlash, in the player's
+ *  material, placed by PlayerChrome), so two inputs never draw two pills and none
+ *  goes unsaid. */
+type Said = { text: string; n: number } | null;
+type Flash = {
+  get: () => Said;
+  subscribe: (l: () => void) => () => void;
+  say: (text: string) => void;
+};
+function createFlash(): Flash {
+  let said: Said = null;
+  let n = 0;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => said,
+    subscribe: (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    say: (text) => {
+      said = { text, n: ++n };
+      for (const l of listeners) l();
+    },
+  };
+}
+const FlashContext = React.createContext<Flash | null>(null);
+
 /** Hands a timebase to everything inside. Owners render it; a page that builds its own
  *  timebase can too. */
 export function TimebaseProvider({
@@ -42,11 +71,46 @@ export function TimebaseProvider({
   timebase: Timebase;
   children: React.ReactNode;
 }) {
+  const [flash] = React.useState(createFlash);
   return (
     <TimebaseContext.Provider value={timebase}>
-      {children}
+      <FlashContext.Provider value={flash}>{children}</FlashContext.Provider>
     </TimebaseContext.Provider>
   );
+}
+
+/** Say what was just changed, over the stage (`PlayerFlash`). */
+export function useSay(): (text: string) => void {
+  const flash = React.useContext(FlashContext);
+  if (!flash)
+    throw new Error(
+      "no timebase: place this inside an owner (Playback, Player, VideoPlayback, AudioPlayback)",
+    );
+  return flash.say;
+}
+
+/** How long a flash stays up. */
+const FLASH_MS = 700;
+
+/** What is up to be shown now (null once FLASH_MS has passed since the last thing
+ *  said), and the last thing said, for a screen reader: for the part that draws the
+ *  flash (ui/player's PlayerFlash, which PlayerChrome places). */
+export function useFlash(): { up: string | null; said: string | null } {
+  const flash = React.useContext(FlashContext);
+  if (!flash) throw new Error("useFlash: outside a timebase's owner");
+  const said = React.useSyncExternalStore(
+    flash.subscribe,
+    flash.get,
+    () => null,
+  );
+  const [up, setUp] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!said) return;
+    setUp(said.text);
+    const t = window.setTimeout(() => setUp(null), FLASH_MS);
+    return () => window.clearTimeout(t);
+  }, [said]);
+  return { up, said: said?.text ?? null };
 }
 
 /** The timebase around this component, to move it (`controls`) or read it. Outside
@@ -384,11 +448,6 @@ export function usePictureZoomState<T>(select: (s: PictureZoomState) => T): T {
     () => select(NO_ZOOM),
   );
 }
-
-/** How a player says what a gesture just changed ("2×", "volume 40%", "fill"): one
- *  small pill at the top of the picture, the same for every change. */
-export const PLAYER_FLASH =
-  "pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-md bg-black/70 px-2 py-1 font-mono text-white text-xs tabular-nums";
 
 /** Where a player's popovers and menus go (declared with portal's `PortalTarget`, so
  *  every popup item inside finds it with no `container` passed): an element inside the player, out of its

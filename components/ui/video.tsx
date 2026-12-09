@@ -49,6 +49,13 @@ import { Image } from "@/components/ui/image";
 import { useMediaIntent } from "@/components/ui/image-intent";
 import { useWater } from "@/components/ui/water";
 import { claim, type VoiceKey } from "@/lib/audible";
+import {
+  clearHead,
+  handBack,
+  headOf,
+  onHandBack,
+  writeHead,
+} from "@/lib/playhead";
 import type { Span } from "@/lib/span";
 import { msOf, seekSeconds } from "@/lib/timebase";
 import { cn } from "@/lib/utils";
@@ -112,6 +119,12 @@ export type VideoProps = Omit<
    *  what it plays for (a reading's), so the two are silenced together, never each
    *  other. Default: the video alone. */
   voice?: VoiceKey;
+  /** One playhead for the video, whoever draws it (lib/playhead): every Video given
+   *  the same key (the video's own address, not a copy's) starts where the last one
+   *  was, playing if it was playing, unless `start` says otherwise; and when one
+   *  leaves, those still drawn take it up where it was left. A post's player and a
+   *  viewer opened over it are one video to the person watching. */
+  playhead?: string;
 };
 
 /** How far the video may be from `at` and still be showing it, ms. */
@@ -217,6 +230,7 @@ function VideoSource({
   videoClassName,
   interactionRef,
   voice,
+  playhead,
   children,
   onPlaying,
   onPause,
@@ -228,6 +242,38 @@ function VideoSource({
   const frame = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   useImperativeHandle(ref, () => video.current as HTMLVideoElement, []);
+  // The shared playhead (lib/playhead): where it starts when nothing else says, read
+  // once at mount; this player's token, to tell its own hand-back apart.
+  const [taken] = useState(() =>
+    playhead && start === undefined ? headOf(playhead) : undefined,
+  );
+  const [token] = useState(() => Symbol("video"));
+  const startMs = start ?? taken?.ms;
+  const keep = (el: HTMLVideoElement) => {
+    if (playhead)
+      writeHead(playhead, {
+        ms: Math.round(el.currentTime * 1000),
+        playing: !el.paused,
+      });
+  };
+  // Leaving, it hands the video back; another leaving, it takes it up.
+  useEffect(() => {
+    if (!playhead) return;
+    const off = onHandBack(playhead, ({ from, head }) => {
+      const el = video.current;
+      if (from === token || !el) return;
+      el.currentTime = head.ms / 1000;
+      if (head.playing && el.paused)
+        el.play().catch((e: unknown) => {
+          // Refused (no gesture left for sound): it waits at that frame.
+          if (!(e instanceof DOMException)) throw e;
+        });
+    });
+    return () => {
+      off();
+      handBack(playhead, token);
+    };
+  }, [playhead, token]);
   // Its claim on the page's one floor while it sounds: given back when it leaves, or
   // dropped when another voice takes the floor (it pauses then, a pause that is the
   // page's, not the person's).
@@ -564,9 +610,19 @@ function VideoSource({
         )}
         onLoadedMetadata={(e) => {
           setSized(true);
-          if (start !== undefined || span)
-            e.currentTarget.currentTime = seekSeconds(start ?? span?.from ?? 0);
+          const el = e.currentTarget;
+          if (startMs !== undefined || span)
+            el.currentTime = seekSeconds(startMs ?? span?.from ?? 0);
+          // Taken up from a player that was playing: it plays on.
+          if (taken?.playing && el.paused)
+            el.play().catch((err: unknown) => {
+              if (!(err instanceof DOMException)) throw err;
+            });
           props.onLoadedMetadata?.(e);
+        }}
+        onTimeUpdate={(e) => {
+          keep(e.currentTarget);
+          props.onTimeUpdate?.(e);
         }}
         onLoadedData={(e) => {
           setLoaded(true);
@@ -596,6 +652,7 @@ function VideoSource({
           if (!el.muted) speak(el);
           setPlaying(true);
           setShown(true);
+          keep(el);
           onPlaying?.(e);
         }}
         onPause={(e) => {
@@ -606,10 +663,13 @@ function VideoSource({
           own.current.pause = false;
           if (automatic && !machine) setManual(false);
           setPlaying(false);
+          if (!el.ended) keep(el);
           onPause?.(e);
         }}
         onEnded={(e) => {
           setPlaying(false);
+          // At its end it starts over: nothing to pick up.
+          if (playhead) clearHead(playhead);
           if (play === "once") setCompletedAt(intent.activation);
           onEnded?.(e);
         }}

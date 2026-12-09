@@ -52,12 +52,18 @@ next-env.d.ts
 
 # @ag/sealed: committed encrypted beside themselves (scripts/sealed.mts)
 /components/ui/github.tsx
+/components/ui/lightbox-portraits.tsx
+/components/ui/lightbox-viewport.tsx
+/components/ui/lightbox.css
+/components/ui/lightbox.tsx
+/components/ui/player.tsx
 /components/ui/telegram-chat-layout.tsx
 /components/ui/telegram-chat-scroll.ts
 /components/ui/telegram-chat.css
 /components/ui/telegram-chat.tsx
 /components/ui/tweet.tsx
 /lib/github-data.ts
+/lib/player-input.ts
 /lib/telegram-chat-framing.ts
 /lib/telegram-chat-post.ts
 /lib/tweet-data.ts

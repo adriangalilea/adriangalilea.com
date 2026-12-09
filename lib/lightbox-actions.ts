@@ -26,14 +26,11 @@ export type Layer =
  *  ladder walk. "always" is no mode: what it binds answers whatever is on. */
 const MODES = ["sheet", "fullscreen", "zoomed", "fit", "video"] as const;
 
-export type Section = "navigate" | "zoom" | "video" | "view";
+/** A video slide's own keys are the player's (lib/player-input's PLAYER_KEYS), never
+ *  a copy here: in the "video" layer the lightbox binds only what it alone does. */
+export type Section = "navigate" | "zoom" | "view";
 /** Table order: the `?` sheet groups rows by section in this order. */
-export const SECTIONS: readonly Section[] = [
-  "navigate",
-  "zoom",
-  "video",
-  "view",
-];
+export const SECTIONS: readonly Section[] = ["navigate", "zoom", "view"];
 
 export interface Action extends ActionSpec {
   readonly section: Section;
@@ -57,22 +54,35 @@ export const ACTIONS = [
     label: "next",
     repeat: false,
   },
+  // A step whatever the slide holds: on a picture zoomed in or on a video, the plain
+  // arrows are the pan's and the player's.
   {
     id: "step.prev",
-    keys: ["shift+left"],
-    mode: "zoomed",
+    keys: ["shift+left", "pageup"],
     section: "navigate",
     label: "previous",
   },
   {
     id: "step.next",
-    keys: ["shift+right"],
-    mode: "zoomed",
+    keys: ["shift+right", "pagedown"],
     section: "navigate",
     label: "next",
   },
-  { id: "first", keys: ["home"], section: "navigate", label: "first" },
-  { id: "last", keys: ["end"], section: "navigate", label: "last" },
+  // On a video, Home and End are the player's (its start and end).
+  {
+    id: "first",
+    keys: ["home"],
+    mode: "fit",
+    section: "navigate",
+    label: "first",
+  },
+  {
+    id: "last",
+    keys: ["end"],
+    mode: "fit",
+    section: "navigate",
+    label: "last",
+  },
   { id: "zoom.in", keys: ["+", "="], section: "zoom", label: "zoom in" },
   { id: "zoom.out", keys: ["-", "_"], section: "zoom", label: "zoom out" },
   {
@@ -104,28 +114,6 @@ export const ACTIONS = [
     section: "zoom",
     label: "pan",
   },
-  {
-    id: "play",
-    keys: ["space", "k"],
-    mode: "video",
-    section: "video",
-    label: "play / pause",
-  },
-  {
-    id: "seek.back",
-    keys: ["j"],
-    mode: "video",
-    section: "video",
-    label: "-10s",
-  },
-  {
-    id: "seek.fwd",
-    keys: ["l"],
-    mode: "video",
-    section: "video",
-    label: "+10s",
-  },
-  { id: "mute", keys: ["m"], mode: "video", section: "video", label: "mute" },
   { id: "rail", keys: ["i"], section: "view", label: "details" },
   { id: "strip", keys: ["t"], section: "view", label: "thumbnails" },
   { id: "chrome", keys: ["h"], section: "view", label: "hide chrome" },

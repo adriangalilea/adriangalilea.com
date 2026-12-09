@@ -8,7 +8,7 @@
 // face cropped on the centre of a file that had its subject to one side is how a
 // thumbnail ends up showing an ear; `object-position` from the focus is how it does not.
 //
-// A face that opens its full portrait is `avatar-portrait` (it brings the lightbox): a
+// A face that opens its full portrait is `avatar-portrait` (in the page's viewer): a
 // face alone installs nothing else, so a picker or a chat that only shows faces never
 // carries a viewer it does not use. Both draw through `avatarLook` and `AvatarImage`,
 // one look for the two.

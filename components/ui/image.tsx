@@ -237,6 +237,7 @@ function ImageSources({
   style,
   onLoad,
   onError,
+  srcSet: givenSrcSet,
   ref,
   ...props
 }: ImageProps) {
@@ -253,7 +254,9 @@ function ImageSources({
   const sized =
     load && imageRenditions(source, load, { quality, width: w, sizes, fill });
   const shown = sized ? sized.src : source;
-  const srcSet = sized ? sized.srcSet : undefined;
+  // A loader's renditions, else the caller's own candidates (a source that loads as
+  // it is, with its widths said by whoever serves it: a lightbox's original).
+  const srcSet = sized ? sized.srcSet : givenSrcSet;
   const sizesAttr = srcSet?.endsWith("w") ? (sizes ?? "100vw") : undefined;
   if (priority)
     preload(shown, {
@@ -327,7 +330,19 @@ function ImageSources({
       ref={attach}
       data-state={state}
       onLoad={(event) => {
-        settle(judge(event.currentTarget, minWidth));
+        // Arrived is DECODED: a large picture faded in on its load event alone
+        // shows its first frames half painted. A decode superseded by a new source
+        // (a `sizes` reselection) is not this one's to judge.
+        const el = event.currentTarget;
+        const url = el.currentSrc;
+        el.decode().then(
+          () => {
+            if (el.currentSrc === url) settle(judge(el, minWidth));
+          },
+          () => {
+            if (el.currentSrc === url) settle("missing");
+          },
+        );
         onLoad?.(event);
       }}
       onError={(event) => {

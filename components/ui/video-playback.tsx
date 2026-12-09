@@ -41,12 +41,12 @@ import {
   type PictureZoom,
   PictureZoomProvider,
   type PictureZoomState,
-  PLAYER_FLASH,
   PlayerLayer,
   screenHolder,
   TimebaseProvider,
   toggleFullscreen,
   usePictureZoomState,
+  useSay,
   useTimebase,
   useTimebaseState,
 } from "@/components/ui/playback";
@@ -97,6 +97,7 @@ type PictureProps = Pick<
   | "preload"
   | "crossOrigin"
   | "voice"
+  | "playhead"
 > & {
   /** When it plays by itself, ui/video's automatic policies: "visible" (a feature
    *  demo that plays on sight), "hover", "once". Default "manual": the person decides.
@@ -604,14 +605,12 @@ export function VideoPicture({
   const clicks = useStageClicks(panned);
   const view = usePictureZoomState((s) => s.view);
   const moving = usePictureZoomState((s) => s.moving);
+  // The zoom says its rung through the player's one flash.
   const said = usePictureZoomState((s) => s.said);
-  const [saying, setSaying] = React.useState<string | null>(null);
+  const say = useSay();
   React.useEffect(() => {
-    if (!said) return;
-    setSaying(said.text);
-    const t = window.setTimeout(() => setSaying(null), 700);
-    return () => window.clearTimeout(t);
-  }, [said]);
+    if (said) say(said.text);
+  }, [said, say]);
   const zoomed = view.s > 1.001;
   const awake = useStageAwake(stage);
   const captions = useCaptions();
@@ -733,16 +732,6 @@ export function VideoPicture({
           )}
         </MaterialProvider>
       </BackgroundScope>
-      {zoom && (
-        <span role="status" className="sr-only">
-          {said ? `zoom ${said.text}` : ""}
-        </span>
-      )}
-      {saying && (
-        <span aria-hidden className={PLAYER_FLASH}>
-          {saying}
-        </span>
-      )}
     </div>
   );
 }
