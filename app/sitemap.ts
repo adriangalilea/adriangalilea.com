@@ -4,13 +4,12 @@ import {
   type Content,
   getAllContent,
   isFolder,
-  isListed,
   isPage,
-  isPost,
+  listed,
 } from "@/lib/content";
 
 // Every page offered to crawlers, built at deploy like every page: each listed piece
-// (`isListed`, the same test the RSS feed and recommendations use), and a folder when
+// (`listed`, the same pieces the RSS feed offers), and a folder when
 // something listed lives in it. The tag filter (`?tag=`) is the same page filtered,
 // never a page of its own, so no tag is listed.
 
@@ -36,7 +35,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const all = getAllContent();
   const ancestors = (c: Content) =>
     c.slug.slice(0, -1).map((_, i) => c.slug.slice(0, i + 1).join("/"));
-  const published = all.filter(isPost).filter(isListed);
+  const published = listed();
 
   // A folder changed when the newest piece inside it did.
   const folderChanged = new Map<string, Date>();

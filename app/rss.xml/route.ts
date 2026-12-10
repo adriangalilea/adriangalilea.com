@@ -1,5 +1,5 @@
 import { SITE_URL } from "@/data/site";
-import { getAllContent, isListed, isPage, isPost } from "@/lib/content";
+import { isPage, listed } from "@/lib/content";
 
 // Built at deploy, like every page: the feed changes only with the content, and
 // reading content at request time copies media into public/, which a deployed
@@ -7,15 +7,7 @@ import { getAllContent, isListed, isPage, isPost } from "@/lib/content";
 export const dynamic = "force-static";
 
 export function GET() {
-  const published = getAllContent()
-    .filter(isPost)
-    .filter(isListed)
-    .sort(
-      (a, b) =>
-        new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime(),
-    );
-
-  const items = published
+  const items = listed()
     .map((c) => {
       const url = `${SITE_URL}${c.path}`;
       const pubDate = new Date(c.publishedAt).toUTCString();

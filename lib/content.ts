@@ -448,7 +448,7 @@ export function getAllContent(): Content[] {
 
 /** Finished and public: a `publishedAt`, not a draft, inside no draft folder. The one
  *  test for what is offered beyond its own page: recommendations, and (pieces only,
- *  `isPost`) the RSS feed and the sitemap. */
+ *  `listed`) the RSS feed, the sitemap and syndication. */
 export function isListed<C extends Content>(
   c: C,
 ): c is C & { publishedAt: Date } {
@@ -456,6 +456,18 @@ export function isListed<C extends Content>(
   return c.slug
     .slice(0, -1)
     .every((_, i) => !getContentByPath(c.slug.slice(0, i + 1))?.isDraft);
+}
+
+/** Every finished, public piece, newest first: what the RSS feed, the sitemap and
+ *  syndication offer. */
+export function listed(): (Post & { publishedAt: Date })[] {
+  return getAllContent()
+    .filter(isPost)
+    .filter(isListed)
+    .sort(
+      (a, b) =>
+        new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime(),
+    );
 }
 
 export function getContentByPath(slugPath: string[]): Content | null {
