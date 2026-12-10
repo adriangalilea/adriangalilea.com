@@ -301,6 +301,8 @@ The posting itself is not in this repo. The script runs `x post`, my own command
 
 `data/syndication.json` is `{ "since": "YYYY-MM-DD", "pieces": { "<slug>": { "x": { "id", "url", "at" } } } }`. To post a piece again, delete the post on X and remove its entry.
 
+Open: the link runs one way, from the piece to its post. A note's post does not link back to the site. The way to add it is a reply under the post holding the piece's address, so the note stays clean; X prices a post with a link at about thirteen times a plain one, which is why it waits.
+
 ## Blur placeholders
 
 `scripts/prepare.mts` makes a blur data URL for every local image (ui's
