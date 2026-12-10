@@ -11,6 +11,7 @@
     "seal": "SEALED_KEY=$(op read 'op://Private/sealed key/credential') node --experimental-strip-types scripts/sealed.mts seal",
     "format": "biome format --write",
     "embed": "tsx scripts/embed.mts",
+    "syndicate": "tsx scripts/prepare.mts && tsx scripts/syndicate.mts",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio"
   },

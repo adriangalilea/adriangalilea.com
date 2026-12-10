@@ -28,6 +28,7 @@ import {
 } from "@/lib/content";
 import { SERIF_CH } from "@/lib/faces";
 import { prepared } from "@/lib/markdown";
+import { syndicated } from "@/lib/syndication";
 import { formatDate } from "@/lib/utils";
 
 type Props = {
@@ -60,6 +61,21 @@ export default async function ContentPage({ params }: Props) {
   notFound();
 }
 
+/** The piece's own post on X, in its meta row, when it was posted there. */
+function PostedOnX({ url }: { url: string }) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="This piece on X"
+      className="hover:text-foreground"
+    >
+      X
+    </a>
+  );
+}
+
 // ============================================================================
 // NOTE VIEW - minimal, tags + content + date
 // ============================================================================
@@ -68,6 +84,7 @@ async function NoteView({ note }: { note: Note }) {
   const recs = getRecommendations(note, 6);
   const author = getAuthorForContent(note);
   const backlinks = getBacklinks(note);
+  const onX = syndicated(note.slug).x;
 
   return (
     <article className="pb-16">
@@ -131,6 +148,12 @@ async function NoteView({ note }: { note: Note }) {
                 <time>{noteDate(note)}</time>
                 <span className="text-muted-foreground">·</span>
                 <ViewCounter slug={note.slug.join("/")} />
+                {onX && (
+                  <>
+                    <span className="text-muted-foreground">·</span>
+                    <PostedOnX url={onX.url} />
+                  </>
+                )}
               </div>
             )}
 
@@ -189,6 +212,7 @@ async function NoteView({ note }: { note: Note }) {
 
 async function PageView({ page }: { page: Page }) {
   const recs = getRecommendations(page, 6);
+  const onX = syndicated(page.slug).x;
 
   return (
     <article className="pb-16">
@@ -250,6 +274,12 @@ async function PageView({ page }: { page: Page }) {
                   )}
                   <span className="mx-2">·</span>
                   <ViewCounter slug={page.slug.join("/")} />
+                  {onX && (
+                    <>
+                      <span className="mx-2">·</span>
+                      <PostedOnX url={onX.url} />
+                    </>
+                  )}
                 </div>
               )}
               {(page.verdict || page.deadline) && (

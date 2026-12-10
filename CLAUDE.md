@@ -284,6 +284,23 @@ itself (`<file>.sealed`). `pnpm build` opens them with `SEALED_KEY` (Vercel; 1Pa
 re-seals after `mise add` or an edit. What to seal is read off the files' first line,
 never listed.
 
+## Syndication: a piece also goes out on X
+
+The site is the origin. A piece is published here first, then posted on X, and the piece links to its post.
+
+1. Publish: commit the piece with its `publishedAt` and deploy.
+2. `pnpm syndicate --dry-run` shows what would go out, as X will count it, and what it costs. Nothing is asked or posted.
+3. `pnpm syndicate` posts each due piece, oldest first, and writes the post's address to `data/syndication.json`.
+4. Commit `data/syndication.json`. The next deploy shows an "X" link in the piece's date row.
+
+What is due (`scripts/syndicate.mts`): every piece `listed()` returns (`lib/content.ts`, the same pieces the RSS feed and the sitemap offer) that is mine, published on or after the book's `since`, and not in the book yet. A quote is someone else's words and is never posted. `since` is there so the pieces that predate the book do not all go out at once.
+
+What goes out: a note whole, as its own text; a page as its title and its address. A note's Markdown is made into plain text by the posting tool (a link becomes its words and its address). A note that embeds another (`<ContentQuote>`) or holds a picture is refused, and the run stops there.
+
+The posting itself is not in this repo. The script runs `x post`, my own command-line tool for X, which holds the session, refuses a text over 280 as X counts it, and asks me before it posts. The script holds no key and reads none, and the build never calls X: it only reads the book (`lib/syndication.ts`).
+
+`data/syndication.json` is `{ "since": "YYYY-MM-DD", "pieces": { "<slug>": { "x": { "id", "url", "at" } } } }`. To post a piece again, delete the post on X and remove its entry.
+
 ## Blur placeholders
 
 `scripts/prepare.mts` makes a blur data URL for every local image (ui's
