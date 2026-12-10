@@ -284,24 +284,26 @@ itself (`<file>.sealed`). `pnpm build` opens them with `SEALED_KEY` (Vercel; 1Pa
 re-seals after `mise add` or an edit. What to seal is read off the files' first line,
 never listed.
 
-## Syndication: a piece also goes out on X
+## Syndication: a piece also goes out on X and on Telegram
 
-The site is the origin. A piece is published here first, then posted on X, and the piece links to its post.
+The site is the origin. A piece is published here first, then posted on X and to the Telegram channel `@jardindigital`, and the piece links to each post.
 
 1. Publish: commit the piece with its `publishedAt` and deploy.
-2. `pnpm syndicate --dry-run` shows what would go out, as X will count it, and what it costs. Nothing is asked or posted.
-3. `pnpm syndicate` posts each due piece, oldest first, and writes the post's address to `data/syndication.json`.
-4. Commit `data/syndication.json`. The next deploy shows an "X" link in the piece's date row.
+2. `pnpm syndicate --dry-run` shows what would go out to each place, as X will count it, and what it costs. Nothing is asked or posted.
+3. `pnpm syndicate` posts each due piece, oldest first, to each place it has not gone to, and writes each post's address to `data/syndication.json`.
+4. Commit `data/syndication.json`. The next deploy shows an "X" and a "Telegram" link in the piece's date row.
 
-What is due (`scripts/syndicate.mts`): every piece `listed()` returns (`lib/content.ts`, the same pieces the RSS feed and the sitemap offer) that is mine, published on or after the book's `since`, and not in the book yet. A quote is someone else's words and is never posted. `since` is there so the pieces that predate the book do not all go out at once.
+What is due (`scripts/syndicate.mts`): every piece `listed()` returns (`lib/content.ts`, the same pieces the RSS feed and the sitemap offer) that is mine, published on or after the book's `since`, and missing from the book for at least one place. A quote is someone else's words and is never posted. `since` is there so the pieces that predate the book do not all go out at once.
 
-What goes out: a note whole, as its own text; a page as its title and its address. A note's Markdown is made into plain text by the posting tool (a link becomes its words and its address). A note's one picture, alone on its line, goes out attached to the post, with the Markdown's description as its description: a picture that says nothing of what it shows stops the run, and so does a second picture. A note that embeds another (`<ContentQuote>`) is refused, and the run stops there.
+What goes out on X: a note whole, as its own text; a page as its title and its address. A note's Markdown is made into plain text by the posting tool (a link becomes its words and its address). A note's one picture, alone on its line, goes out attached to the post, with the Markdown's description as its description: a picture that says nothing of what it shows stops the run, and so does a second picture. A note that embeds another (`<ContentQuote>`) is refused, and the run stops there.
 
-The posting itself is not in this repo. The script runs `x post`, my own command-line tool for X, which holds the session, refuses a text over 280 as X counts it, and asks me before it posts. The script holds no key and reads none, and the build never calls X: it only reads the book (`lib/syndication.ts`).
+What goes out on Telegram: the same plain words X gets (the script takes them from a dry run of `x`, so the two never differ), then the piece's address on this site, and the note's picture when it has one. A link costs nothing there, so the post always points back.
 
-`data/syndication.json` is `{ "since": "YYYY-MM-DD", "pieces": { "<slug>": { "x": { "id", "url", "at" } } } }`. To post a piece again, delete the post on X and remove its entry.
+The posting itself is not in this repo. The script runs `x post` and `tgbot post`, my own command-line tools for X and for a Telegram channel. Each holds its own session, checks the text (X refuses one over 280 as X counts it), and asks me before it posts. The script holds no key and reads none, and the build never calls either: it only reads the book (`lib/syndication.ts`).
 
-Open: the link runs one way, from the piece to its post. A note's post does not link back to the site. The way to add it is a reply under the post holding the piece's address, so the note stays clean; X prices a post with a link at about thirteen times a plain one, which is why it waits.
+`data/syndication.json` is `{ "since": "YYYY-MM-DD", "pieces": { "<slug>": { "x": { "id", "url", "at" }, "telegram": { … } } } }`. To post a piece again somewhere, delete the post there and remove that entry.
+
+Open: on X the link runs one way, from the piece to its post. A note's post there does not link back to the site. The way to add it is a reply under the post holding the piece's address, so the note stays clean; X prices a post with a link at about thirteen times a plain one, which is why it waits.
 
 ## Blur placeholders
 

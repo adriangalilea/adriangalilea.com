@@ -1,6 +1,7 @@
 import { PenLine } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Fragment, type ReactNode } from "react";
 import { CollectionView, prepareGridItems } from "@/components/collection-view";
 import { Comments } from "@/components/comments";
 import { CoverImage } from "@/components/cover-image";
@@ -61,19 +62,36 @@ export default async function ContentPage({ params }: Props) {
   notFound();
 }
 
-/** The piece's own post on X, in its meta row, when it was posted there. */
-function PostedOnX({ url }: { url: string }) {
-  return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="This piece on X"
-      className="hover:text-foreground"
-    >
-      X
-    </a>
-  );
+const PLACE_NAMES = { x: "X", telegram: "Telegram" } as const;
+
+/** The piece's own posts elsewhere, in its meta row: a link for each place it
+ *  went to, each after the row's own separator. */
+function PostedElsewhere({
+  slug,
+  separator,
+}: {
+  slug: string[];
+  separator: ReactNode;
+}) {
+  const places = syndicated(slug);
+  return (["x", "telegram"] as const).map((place) => {
+    const posted = places[place];
+    if (!posted) return null;
+    return (
+      <Fragment key={place}>
+        {separator}
+        <a
+          href={posted.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`This piece on ${PLACE_NAMES[place]}`}
+          className="hover:text-foreground"
+        >
+          {PLACE_NAMES[place]}
+        </a>
+      </Fragment>
+    );
+  });
 }
 
 // ============================================================================
@@ -84,7 +102,6 @@ async function NoteView({ note }: { note: Note }) {
   const recs = getRecommendations(note, 6);
   const author = getAuthorForContent(note);
   const backlinks = getBacklinks(note);
-  const onX = syndicated(note.slug).x;
 
   return (
     <article className="pb-16">
@@ -148,12 +165,10 @@ async function NoteView({ note }: { note: Note }) {
                 <time>{noteDate(note)}</time>
                 <span className="text-muted-foreground">·</span>
                 <ViewCounter slug={note.slug.join("/")} />
-                {onX && (
-                  <>
-                    <span className="text-muted-foreground">·</span>
-                    <PostedOnX url={onX.url} />
-                  </>
-                )}
+                <PostedElsewhere
+                  slug={note.slug}
+                  separator={<span className="text-muted-foreground">·</span>}
+                />
               </div>
             )}
 
@@ -212,7 +227,6 @@ async function NoteView({ note }: { note: Note }) {
 
 async function PageView({ page }: { page: Page }) {
   const recs = getRecommendations(page, 6);
-  const onX = syndicated(page.slug).x;
 
   return (
     <article className="pb-16">
@@ -274,12 +288,10 @@ async function PageView({ page }: { page: Page }) {
                   )}
                   <span className="mx-2">·</span>
                   <ViewCounter slug={page.slug.join("/")} />
-                  {onX && (
-                    <>
-                      <span className="mx-2">·</span>
-                      <PostedOnX url={onX.url} />
-                    </>
-                  )}
+                  <PostedElsewhere
+                    slug={page.slug}
+                    separator={<span className="mx-2">·</span>}
+                  />
                 </div>
               )}
               {(page.verdict || page.deadline) && (

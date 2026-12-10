@@ -8,11 +8,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export type Posted = { id: string; url: string; at: string };
+/** Where a piece goes: X, and the Telegram channel. */
+export type Place = "x" | "telegram";
 export type Syndication = {
   /** The first day (YYYY-MM-DD) whose pieces are posted. */
   since: string;
   /** By slug (`tom-sachs`, `forma/genesis`), then by where it went. */
-  pieces: Record<string, { x?: Posted }>;
+  pieces: Record<string, Partial<Record<Place, Posted>>>;
 };
 
 export const SYNDICATION_FILE = join(process.cwd(), "data/syndication.json");
@@ -24,7 +26,7 @@ export function readSyndication(): Syndication {
 let book: Syndication | null = null;
 
 /** Where a piece went, or nothing when it went nowhere. */
-export function syndicated(slug: string[]): { x?: Posted } {
+export function syndicated(slug: string[]): Partial<Record<Place, Posted>> {
   book ??= readSyndication();
   return book.pieces[slug.join("/")] ?? {};
 }
