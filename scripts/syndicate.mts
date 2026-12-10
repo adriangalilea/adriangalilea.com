@@ -11,6 +11,7 @@
 
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { SITE_URL } from "@/data/site";
 import { getAuthorForContent, isPage, listed } from "@/lib/content";
 import {
@@ -60,12 +61,39 @@ const due = listed()
   .filter((c) => !book.pieces[c.slug.join("/")]?.x)
   .reverse();
 
+/** A picture alone on its line, as a body holds it once its path is the site's:
+ *  `![what it shows](/slug/file.png)`. */
+const PICTURE = /^!\[([^\]]*)\]\((\/[^)\s]+)\)[ \t]*$/gm;
+
+/** A note's words and its one picture, apart: a post carries a picture as an
+ *  attachment, never in its text. The picture's file is the one in `content/`,
+ *  and its description is the Markdown's. */
+function noteParts(body: string, slug: string): [string, string[]] {
+  const pictures = [...body.matchAll(PICTURE)];
+  if (pictures.length > 1)
+    throw new Error(
+      `syndicate: ${slug} holds ${pictures.length} pictures and a post takes one from here`,
+    );
+  const flags = ["--markdown", "--base", SITE_URL];
+  const [picture] = pictures;
+  if (!picture) return [body, flags];
+  const [, alt, path] = picture;
+  if (!alt)
+    throw new Error(
+      `syndicate: the picture in ${slug} says nothing of what it shows: ![what it shows](…)`,
+    );
+  return [
+    body.replace(PICTURE, "").trim(),
+    [...flags, "--media", join("content", path), "--alt", alt],
+  ];
+}
+
 for (const c of due) {
   const slug = c.slug.join("/");
   // A note's body is Markdown, and its links may be relative to the site.
   const [text, flags] = isPage(c)
     ? [`${c.title}\n\n${SITE_URL}${c.path}`, []]
-    : [c.content, ["--markdown", "--base", SITE_URL]];
+    : noteParts(c.content, slug);
   console.log(`\n${slug} (${c.type}, published ${day(c.publishedAt)})`);
   if (dry) {
     const would = post<DryOut>(text, [...flags, "--dry-run"]);

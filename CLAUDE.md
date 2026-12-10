@@ -295,7 +295,7 @@ The site is the origin. A piece is published here first, then posted on X, and t
 
 What is due (`scripts/syndicate.mts`): every piece `listed()` returns (`lib/content.ts`, the same pieces the RSS feed and the sitemap offer) that is mine, published on or after the book's `since`, and not in the book yet. A quote is someone else's words and is never posted. `since` is there so the pieces that predate the book do not all go out at once.
 
-What goes out: a note whole, as its own text; a page as its title and its address. A note's Markdown is made into plain text by the posting tool (a link becomes its words and its address). A note that embeds another (`<ContentQuote>`) or holds a picture is refused, and the run stops there.
+What goes out: a note whole, as its own text; a page as its title and its address. A note's Markdown is made into plain text by the posting tool (a link becomes its words and its address). A note's one picture, alone on its line, goes out attached to the post, with the Markdown's description as its description: a picture that says nothing of what it shows stops the run, and so does a second picture. A note that embeds another (`<ContentQuote>`) is refused, and the run stops there.
 
 The posting itself is not in this repo. The script runs `x post`, my own command-line tool for X, which holds the session, refuses a text over 280 as X counts it, and asks me before it posts. The script holds no key and reads none, and the build never calls X: it only reads the book (`lib/syndication.ts`).
 
