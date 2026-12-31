@@ -76,6 +76,22 @@ export interface TelegramLoginOptions {
 export const telegramEmail = (sub: string, emailDomain: string): string =>
   `tg-${sub}@${emailDomain}`;
 
+/** What an ID token says, read from its middle part. It proves nothing by
+ *  itself: better-auth has checked the signature before this is asked. */
+export function idTokenClaims(idToken?: string): TelegramClaims | null {
+  const part = idToken?.split(".")[1];
+  if (!part) return null;
+  try {
+    const bytes = Uint8Array.from(
+      atob(part.replace(/-/g, "+").replace(/_/g, "/")),
+      (c) => c.charCodeAt(0),
+    );
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
 /** Telegram, as one entry of `genericOAuth({ config: [...] })`. */
 export function telegramLogin({
   clientId,
@@ -98,6 +114,26 @@ export function telegramLogin({
     scopes: ["openid", "profile"],
     pkce: true,
     ...(redirectURI && { redirectURI }),
+    // Telegram publishes its keys and no user-info endpoint, and its token names
+    // no email: the person IS the ID token. better-auth verifies that token
+    // against Telegram's keys before asking who it is, and refuses the provider
+    // where it cannot; without both it finds neither an email nor an endpoint
+    // and answers `unable_to_get_user_info`.
+    requireIdTokenVerification: true,
+    getUserInfo: async (tokens) => {
+      const claims = idTokenClaims(tokens.idToken);
+      if (!claims?.sub) return null;
+      const sub = String(claims.sub);
+      return {
+        ...claims,
+        id: sub,
+        sub,
+        email: telegramEmail(sub, emailDomain),
+        emailVerified: true,
+        name: claims.name ?? claims.preferred_username ?? `tg-${sub}`,
+        image: claims.picture,
+      };
+    },
     mapProfileToUser: (profile: GenericOAuthUserInfo) => {
       const telegram = profile as unknown as TelegramClaims;
       const sub = String(telegram.sub ?? profile.id ?? "");
