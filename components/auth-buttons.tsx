@@ -1,7 +1,6 @@
 "use client";
 
 import { Send } from "lucide-react";
-import { useState } from "react";
 import { GithubMark } from "@/components/github-mark";
 import { GlassPill } from "@/components/liquid-glass";
 import { authClient } from "@/lib/auth-client";
@@ -19,25 +18,19 @@ export function GitHubButton() {
 }
 
 export function TelegramButton() {
-  const [loading, setLoading] = useState(false);
-
-  async function handleClick() {
-    setLoading(true);
-    const result = await authClient.telegramLoginPopup();
-    if (result) {
-      window.location.reload();
-    } else {
-      setLoading(false);
-    }
-  }
-
   return (
     <GlassPill
       as="button"
       variant="full"
       icon={Send}
-      label={loading ? "..." : "Telegram"}
-      onClick={handleClick}
+      label="Telegram"
+      onClick={() =>
+        authClient.signIn.social({
+          provider: "telegram",
+          // Back to the piece being read, as the popup it replaces left you.
+          callbackURL: window.location.pathname,
+        })
+      }
     />
   );
 }
